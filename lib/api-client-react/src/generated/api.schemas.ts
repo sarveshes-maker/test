@@ -8,3 +8,122 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface ErrorResponse {
+  error: string;
+}
+
+/**
+ * Farming season
+ */
+export type RecommendationRequestSeason =
+  (typeof RecommendationRequestSeason)[keyof typeof RecommendationRequestSeason];
+
+export const RecommendationRequestSeason = {
+  kharif: "kharif",
+  rabi: "rabi",
+  zaid: "zaid",
+} as const;
+
+/**
+ * Water availability status
+ */
+export type RecommendationRequestWaterAvailability =
+  (typeof RecommendationRequestWaterAvailability)[keyof typeof RecommendationRequestWaterAvailability];
+
+export const RecommendationRequestWaterAvailability = {
+  irrigated: "irrigated",
+  rainfed: "rainfed",
+  limited: "limited",
+} as const;
+
+export interface RecommendationRequest {
+  /** Soil pH value (0-14) */
+  ph: number;
+  /** Nitrogen level in kg/hectare */
+  nitrogen: number;
+  /** Phosphorus level in kg/hectare */
+  phosphorus: number;
+  /** Potassium level in kg/hectare */
+  potassium: number;
+  /** Soil moisture percentage */
+  moisture: number;
+  /**
+   * GPS latitude
+   * @nullable
+   */
+  latitude?: number | null;
+  /**
+   * GPS longitude
+   * @nullable
+   */
+  longitude?: number | null;
+  /**
+   * Human-readable location name
+   * @nullable
+   */
+  locationName?: string | null;
+  /**
+   * Temperature in Celsius
+   * @nullable
+   */
+  temperature?: number | null;
+  /**
+   * Humidity percentage
+   * @nullable
+   */
+  humidity?: number | null;
+  /** Farming season */
+  season: RecommendationRequestSeason;
+  /** Water availability status */
+  waterAvailability: RecommendationRequestWaterAvailability;
+  /**
+   * User's preferred crop if any
+   * @nullable
+   */
+  preferredCrop?: string | null;
+  /** Language for local explanation (e.g. Tamil, Hindi, Telugu) */
+  language: string;
+}
+
+export interface CropRecommendation {
+  name: string;
+  score: number;
+}
+
+export interface FertilizerRecommendation {
+  name: string;
+  dosage: string;
+  timing: string;
+}
+
+export interface ExplanationText {
+  english: string;
+  local_language: string;
+}
+
+export interface LocationDetails {
+  detected_location: string;
+  temperature: string;
+  humidity: string;
+}
+
+export interface RecommendationResponse {
+  location_details: LocationDetails;
+  crops: CropRecommendation[];
+  fertilizer: FertilizerRecommendation[];
+  soil_correction: string[];
+  explanation: ExplanationText;
+}
+
+export interface WeatherData {
+  temperature: number;
+  humidity: number;
+  locationName: string;
+  climateZone: string;
+}
+
+export type GetWeatherParams = {
+  lat: number;
+  lon: number;
+};

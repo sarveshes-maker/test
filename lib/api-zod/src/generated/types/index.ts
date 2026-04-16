@@ -6,4 +6,15 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./cropRecommendation";
+export * from "./errorResponse";
+export * from "./explanationText";
+export * from "./fertilizerRecommendation";
+export * from "./getWeatherParams";
 export * from "./healthStatus";
+export * from "./locationDetails";
+export * from "./recommendationRequest";
+export * from "./recommendationRequestSeason";
+export * from "./recommendationRequestWaterAvailability";
+export * from "./recommendationResponse";
+export * from "./weatherData";

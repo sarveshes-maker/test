@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: advisor
+    description: Farming advisor operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,67 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /advisor/recommend:
+    post:
+      operationId: getRecommendation
+      tags: [advisor]
+      summary: Get farming recommendation
+      description: Analyzes soil data and environment to recommend crops, fertilizers, and soil corrections
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecommendationRequest"
+      responses:
+        "200":
+          description: Farming recommendation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecommendationResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /advisor/weather:
+    get:
+      operationId: getWeather
+      tags: [advisor]
+      summary: Get weather data by coordinates
+      description: Fetches real-time temperature, humidity, and climate zone for given coordinates
+      parameters:
+        - name: lat
+          in: query
+          required: true
+          schema:
+            type: number
+        - name: lon
+          in: query
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Weather data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WeatherData"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +96,153 @@ components:
           type: string
       required:
         - status
-
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+    RecommendationRequest:
+      type: object
+      properties:
+        ph:
+          type: number
+          description: Soil pH value (0-14)
+        nitrogen:
+          type: number
+          description: Nitrogen level in kg/hectare
+        phosphorus:
+          type: number
+          description: Phosphorus level in kg/hectare
+        potassium:
+          type: number
+          description: Potassium level in kg/hectare
+        moisture:
+          type: number
+          description: Soil moisture percentage
+        latitude:
+          type: ["number", "null"]
+          description: GPS latitude
+        longitude:
+          type: ["number", "null"]
+          description: GPS longitude
+        locationName:
+          type: ["string", "null"]
+          description: Human-readable location name
+        temperature:
+          type: ["number", "null"]
+          description: Temperature in Celsius
+        humidity:
+          type: ["number", "null"]
+          description: Humidity percentage
+        season:
+          type: string
+          enum: [kharif, rabi, zaid]
+          description: Farming season
+        waterAvailability:
+          type: string
+          enum: [irrigated, rainfed, limited]
+          description: Water availability status
+        preferredCrop:
+          type: ["string", "null"]
+          description: User's preferred crop if any
+        language:
+          type: string
+          description: Language for local explanation (e.g. Tamil, Hindi, Telugu)
+      required:
+        - ph
+        - nitrogen
+        - phosphorus
+        - potassium
+        - moisture
+        - season
+        - waterAvailability
+        - language
+    CropRecommendation:
+      type: object
+      properties:
+        name:
+          type: string
+        score:
+          type: number
+      required:
+        - name
+        - score
+    FertilizerRecommendation:
+      type: object
+      properties:
+        name:
+          type: string
+        dosage:
+          type: string
+        timing:
+          type: string
+      required:
+        - name
+        - dosage
+        - timing
+    ExplanationText:
+      type: object
+      properties:
+        english:
+          type: string
+        local_language:
+          type: string
+      required:
+        - english
+        - local_language
+    LocationDetails:
+      type: object
+      properties:
+        detected_location:
+          type: string
+        temperature:
+          type: string
+        humidity:
+          type: string
+      required:
+        - detected_location
+        - temperature
+        - humidity
+    RecommendationResponse:
+      type: object
+      properties:
+        location_details:
+          $ref: "#/components/schemas/LocationDetails"
+        crops:
+          type: array
+          items:
+            $ref: "#/components/schemas/CropRecommendation"
+        fertilizer:
+          type: array
+          items:
+            $ref: "#/components/schemas/FertilizerRecommendation"
+        soil_correction:
+          type: array
+          items:
+            type: string
+        explanation:
+          $ref: "#/components/schemas/ExplanationText"
+      required:
+        - location_details
+        - crops
+        - fertilizer
+        - soil_correction
+        - explanation
+    WeatherData:
+      type: object
+      properties:
+        temperature:
+          type: number
+        humidity:
+          type: number
+        locationName:
+          type: string
+        climateZone:
+          type: string
+      required:
+        - temperature
+        - humidity
+        - locationName
+        - climateZone

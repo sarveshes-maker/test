@@ -5,18 +5,28 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  ErrorResponse,
+  GetWeatherParams,
+  HealthStatus,
+  RecommendationRequest,
+  RecommendationResponse,
+  WeatherData,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -92,6 +102,188 @@ export function useHealthCheck<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getHealthCheckQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Analyzes soil data and environment to recommend crops, fertilizers, and soil corrections
+ * @summary Get farming recommendation
+ */
+export const getGetRecommendationUrl = () => {
+  return `/api/advisor/recommend`;
+};
+
+export const getRecommendation = async (
+  recommendationRequest: RecommendationRequest,
+  options?: RequestInit,
+): Promise<RecommendationResponse> => {
+  return customFetch<RecommendationResponse>(getGetRecommendationUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(recommendationRequest),
+  });
+};
+
+export const getGetRecommendationMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof getRecommendation>>,
+    TError,
+    { data: BodyType<RecommendationRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof getRecommendation>>,
+  TError,
+  { data: BodyType<RecommendationRequest> },
+  TContext
+> => {
+  const mutationKey = ["getRecommendation"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof getRecommendation>>,
+    { data: BodyType<RecommendationRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return getRecommendation(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type GetRecommendationMutationResult = NonNullable<
+  Awaited<ReturnType<typeof getRecommendation>>
+>;
+export type GetRecommendationMutationBody = BodyType<RecommendationRequest>;
+export type GetRecommendationMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get farming recommendation
+ */
+export const useGetRecommendation = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof getRecommendation>>,
+    TError,
+    { data: BodyType<RecommendationRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof getRecommendation>>,
+  TError,
+  { data: BodyType<RecommendationRequest> },
+  TContext
+> => {
+  return useMutation(getGetRecommendationMutationOptions(options));
+};
+
+/**
+ * Fetches real-time temperature, humidity, and climate zone for given coordinates
+ * @summary Get weather data by coordinates
+ */
+export const getGetWeatherUrl = (params: GetWeatherParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/advisor/weather?${stringifiedParams}`
+    : `/api/advisor/weather`;
+};
+
+export const getWeather = async (
+  params: GetWeatherParams,
+  options?: RequestInit,
+): Promise<WeatherData> => {
+  return customFetch<WeatherData>(getGetWeatherUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetWeatherQueryKey = (params?: GetWeatherParams) => {
+  return [`/api/advisor/weather`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetWeatherQueryOptions = <
+  TData = Awaited<ReturnType<typeof getWeather>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: GetWeatherParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getWeather>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetWeatherQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getWeather>>> = ({
+    signal,
+  }) => getWeather(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getWeather>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetWeatherQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getWeather>>
+>;
+export type GetWeatherQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get weather data by coordinates
+ */
+
+export function useGetWeather<
+  TData = Awaited<ReturnType<typeof getWeather>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: GetWeatherParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getWeather>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetWeatherQueryOptions(params, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

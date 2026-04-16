@@ -14,3 +14,73 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * Analyzes soil data and environment to recommend crops, fertilizers, and soil corrections
+ * @summary Get farming recommendation
+ */
+export const GetRecommendationBody = zod.object({
+  ph: zod.number().describe("Soil pH value (0-14)"),
+  nitrogen: zod.number().describe("Nitrogen level in kg\/hectare"),
+  phosphorus: zod.number().describe("Phosphorus level in kg\/hectare"),
+  potassium: zod.number().describe("Potassium level in kg\/hectare"),
+  moisture: zod.number().describe("Soil moisture percentage"),
+  latitude: zod.number().nullish().describe("GPS latitude"),
+  longitude: zod.number().nullish().describe("GPS longitude"),
+  locationName: zod.string().nullish().describe("Human-readable location name"),
+  temperature: zod.number().nullish().describe("Temperature in Celsius"),
+  humidity: zod.number().nullish().describe("Humidity percentage"),
+  season: zod.enum(["kharif", "rabi", "zaid"]).describe("Farming season"),
+  waterAvailability: zod
+    .enum(["irrigated", "rainfed", "limited"])
+    .describe("Water availability status"),
+  preferredCrop: zod
+    .string()
+    .nullish()
+    .describe("User's preferred crop if any"),
+  language: zod
+    .string()
+    .describe("Language for local explanation (e.g. Tamil, Hindi, Telugu)"),
+});
+
+export const GetRecommendationResponse = zod.object({
+  location_details: zod.object({
+    detected_location: zod.string(),
+    temperature: zod.string(),
+    humidity: zod.string(),
+  }),
+  crops: zod.array(
+    zod.object({
+      name: zod.string(),
+      score: zod.number(),
+    }),
+  ),
+  fertilizer: zod.array(
+    zod.object({
+      name: zod.string(),
+      dosage: zod.string(),
+      timing: zod.string(),
+    }),
+  ),
+  soil_correction: zod.array(zod.string()),
+  explanation: zod.object({
+    english: zod.string(),
+    local_language: zod.string(),
+  }),
+});
+
+/**
+ * Fetches real-time temperature, humidity, and climate zone for given coordinates
+ * @summary Get weather data by coordinates
+ */
+export const GetWeatherQueryParams = zod.object({
+  lat: zod.coerce.number(),
+  lon: zod.coerce.number(),
+});
+
+export const GetWeatherResponse = zod.object({
+  temperature: zod.number(),
+  humidity: zod.number(),
+  locationName: zod.string(),
+  climateZone: zod.string(),
+});
